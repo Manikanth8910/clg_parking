@@ -1,0 +1,18 @@
+node_modules
+.env
+dist
+.DS_Store
+backend/database.sqlite
+backend/node_modules
+frontend/node_modules
+frontend/dist
+coverage
+.vscode
+
+# Valid logs
+*.log
+npm-debug.log*
+
+# CSV Exports
+*.csv
+parking_logs.csv

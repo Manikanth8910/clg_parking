@@ -1,0 +1,32 @@
+{
+  "name": "vnr-parking-pilot",
+  "version": "1.0.0",
+  "description": "VNR Parking Management System - Full Stack",
+  "scripts": {
+    "postinstall": "npm run install-all",
+    "install-all": "cd backend && npm install && cd ../frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "start": "cd backend && npm start",
+    "dev": "concurrently \"cd backend && npm run dev\" \"cd frontend && npm run dev\"",
+    "deploy:backend": "cd backend && vercel",
+    "deploy:frontend": "cd frontend && vercel"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.2",
+    "helmet": "^8.1.0",
+    "multer": "^2.1.1",
+    "sqlite3": "^6.0.1",
+    "winston": "^3.19.0"
+  }
+}

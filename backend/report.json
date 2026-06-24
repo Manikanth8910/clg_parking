@@ -1,0 +1,82 @@
+{
+  "users": [
+    {
+      "username": "Admin User",
+      "email": "0b43681c85a605265db70cc58406f8cd",
+      "role": "admin"
+    },
+    {
+      "username": "Super Admin",
+      "email": "24e58ea64affe450503a36f168b9705fa0380d78b251f720e34a2dcb1b151f3b",
+      "role": "superadmin"
+    },
+    {
+      "username": "security1",
+      "email": "11bf0dbf9bcdcd06e1ec9b9ef386c4e506d5f727f8ec42700ef8719dd6720764",
+      "role": "security"
+    },
+    {
+      "username": "faculty1",
+      "email": "dc6b36dbcabeec6a5f663a8f6d32d519204e560065a597b089fedc7b41c70d15",
+      "role": "user"
+    },
+    {
+      "username": "student1",
+      "email": "8c5eefd0a13848b5c64a4d606fbc0f80b1d1a080aef7130d7f3199a10f4b5871",
+      "role": "user"
+    }
+  ],
+  "vehicles": [
+    {
+      "vehicle_number": "TS07EK0001"
+    },
+    {
+      "vehicle_number": "TS07EZ0001"
+    },
+    {
+      "vehicle_number": "TS07EZ0002"
+    },
+    {
+      "vehicle_number": "TS07EZ0006"
+    },
+    {
+      "vehicle_number": "TS07EZ0007"
+    },
+    {
+      "vehicle_number": "TS07EZ0008"
+    },
+    {
+      "vehicle_number": "TS07EZ0013"
+    },
+    {
+      "vehicle_number": "TS08EA0013"
+    },
+    {
+      "vehicle_number": "TS08EA0017"
+    },
+    {
+      "vehicle_number": "TS08EA0023"
+    },
+    {
+      "vehicle_number": "TS08EA0027"
+    },
+    {
+      "vehicle_number": "TS08EA0029"
+    },
+    {
+      "vehicle_number": "TS08EA0033"
+    },
+    {
+      "vehicle_number": "TS08EB0004"
+    },
+    {
+      "vehicle_number": "TS08EB0016"
+    },
+    {
+      "vehicle_number": "TS08EB0022"
+    },
+    {
+      "vehicle_number": "TS08EB0030"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - '7000:7000'
+    env_file:
+      - backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: 7000
+      DATABASE_PATH: /app/data/database.sqlite
+    volumes:
+      - parking_data:/app/data
+      - parking_uploads:/app/backend/uploads
+      - parking_logs:/app/backend/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:7000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  parking_data:
+  parking_uploads:
+  parking_logs:

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">VNR Parking</string>
+    <string name="title_activity_main">VNR Parking</string>
+    <string name="package_name">com.vnr.parking</string>
+    <string name="custom_url_scheme">com.vnr.parking</string>
+</resources>
