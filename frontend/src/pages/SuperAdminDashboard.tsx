@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import api from '@/lib/api';
 import { analyticsApi, userApi, settingsApi, vehicleApi, AnalyticsOverview, GrowthStat, User, Vehicle } from '@/lib/api';
 import { Loader2, Users, Car, IndianRupee, Activity, Search, User as UserIcon, Mail, Briefcase, Calendar, Settings, Shield, Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';

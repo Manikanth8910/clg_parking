@@ -9,21 +9,18 @@ router.use(authorizeRole(['admin', 'superadmin']));
 
 // Export functionality for superadmins
 router.get('/export', authorizeRole(['superadmin']), (req, res) => {
-  // Query to get all tickets with vehicle and owner info
   const sql = `
     SELECT 
       t.id as TicketID,
       v.vehicle_number as VehicleNumber,
       v.vehicle_type as VehicleType,
-      u.name as OwnerName,
-      u.role as OwnerRole,
-      t.issue as IssueDescription,
+      v.owner_name as OwnerName,
+      t.issue_type as IssueType,
       t.status as Status,
       t.created_at as CreatedAt,
-      t.resolved_at as ResolvedAt
+      t.updated_at as UpdatedAt
     FROM tickets t
     LEFT JOIN vehicles v ON t.vehicle_id = v.id
-    LEFT JOIN users u ON v.user_id = u.id
     ORDER BY t.created_at DESC
   `;
 
@@ -34,7 +31,10 @@ router.get('/export', authorizeRole(['superadmin']), (req, res) => {
     }
 
     if (!rows || rows.length === 0) {
-      return res.status(404).json({ error: 'No data found to export' });
+      const headers = 'TicketID,VehicleNumber,VehicleType,OwnerName,IssueType,Status,CreatedAt,UpdatedAt';
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=parking-report.csv');
+      return res.send(headers + '\n');
     }
 
     // Generate CSV string manually

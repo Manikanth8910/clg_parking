@@ -1,5 +1,6 @@
-// Import React hooks and components
 import React, { useState, useEffect } from "react";
+import { STORAGE_KEYS } from "@/lib/constants";
+import { isTokenExpired } from "@/lib/api";
 import { Navigate } from "react-router-dom";
 
 // Interface for PrivateRoute component props
@@ -40,9 +41,13 @@ const PrivateRoute: React.FC<PrivateRouteProps> = ({ children, requiredRole }) =
   useEffect(() => {
     const checkAuth = () => {
       // Retrieve JWT token from localStorage
-      const token = localStorage.getItem("authToken");
+      const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
-      if (!token) {
+      if (!token || isTokenExpired(token)) {
+        if (token) {
+          localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+          localStorage.removeItem(STORAGE_KEYS.USER_DATA);
+        }
         setIsAuthenticated(false);
         setIsLoading(false);
         return;

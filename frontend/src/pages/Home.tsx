@@ -42,8 +42,8 @@ const Home = () => {
 // Self Parking Mutation
   const selfParkingMutation = useMutation({
     mutationFn: async ({ action, vehicle_number }: { action: 'entry' | 'exit', vehicle_number: string }) => {
-      if (action === 'entry') return parkingApi.entry(vehicle_number);
-      return parkingApi.exit(vehicle_number);
+      if (action === 'entry') return parkingApi.selfEntry(vehicle_number);
+      return parkingApi.selfExit(vehicle_number);
     },
     onSuccess: (_, variables) => {
       toast({

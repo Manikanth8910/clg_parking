@@ -11,6 +11,7 @@ const compression = require('compression');
 require('dotenv').config();
 
 const { validateEnv } = require('./utils/env');
+const { ensureDemoUsers } = require('./utils/demoUsers');
 try {
   validateEnv({ strict: process.env.NODE_ENV === 'production' });
 } catch (e) {
@@ -237,14 +238,16 @@ app.use('/api/tickets', require('./routes/tickets')); // Mount ticket management
 
 // Global error handling middleware
 app.use((err, req, res, next) => {
-  // Log error with Winston
-  req.logger.error('Unhandled error:', {
-    error: err.message,
-    stack: err.stack,
-    url: req.url,
-    method: req.method,
-    userAgent: req.get('User-Agent')
-  });
+  // Log error with Winston (req.logger may be missing for some early failures)
+  if (req.logger?.error) {
+    req.logger.error('Unhandled error:', {
+      error: err.message,
+      stack: err.stack,
+      url: req.url,
+      method: req.method,
+      userAgent: req.get('User-Agent')
+    });
+  }
 
   // Handle multer errors
   if (err instanceof multer.MulterError) {
@@ -294,9 +297,13 @@ module.exports = app;
 
 // Start the server if running directly
 if (require.main === module) {
-  startQueueProcessor();
-  startSlaScheduler();
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`VNR Parking API server is running on port ${PORT} (0.0.0.0)`);
-  });
+  ensureDemoUsers()
+    .catch((err) => console.warn('[demoUsers] Seed warning:', err.message))
+    .finally(() => {
+      startQueueProcessor();
+      startSlaScheduler();
+      server.listen(PORT, '0.0.0.0', () => {
+        console.log(`VNR Parking API server is running on port ${PORT} (0.0.0.0)`);
+      });
+    });
 }

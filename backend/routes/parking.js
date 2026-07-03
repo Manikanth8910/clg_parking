@@ -6,7 +6,70 @@ const { authenticateToken, authorizeRole } = require('../middleware/auth');
 
 // --- Sessions (Entry/Exit) Management ---
 
-// Entry: Start a session
+// Self-service entry for vehicle owners
+router.post('/sessions/self-entry', authenticateToken, async (req, res) => {
+    try {
+        const { vehicle_number } = req.body;
+        if (!vehicle_number) {
+            return res.status(400).json({ error: 'Vehicle number is required' });
+        }
+
+        const vehicle = await Vehicle.findByVehicleNumber(vehicle_number);
+        if (!vehicle) {
+            return res.status(404).json({ error: 'Vehicle not registered' });
+        }
+        if (vehicle.email !== req.user.email) {
+            return res.status(403).json({ error: 'You can only check in your own vehicles' });
+        }
+
+        const existingSession = await ParkingSession.findActiveByVehicle(vehicle.id);
+        if (existingSession) {
+            return res.status(400).json({ error: 'Vehicle already has an active parking session' });
+        }
+
+        const session = await ParkingSession.start(vehicle.id, req.user.id);
+        res.status(201).json({ message: 'Entry recorded', session });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Self-service exit for vehicle owners
+router.post('/sessions/self-exit', authenticateToken, async (req, res) => {
+    try {
+        const { vehicle_number } = req.body;
+        if (!vehicle_number) {
+            return res.status(400).json({ error: 'Vehicle number is required' });
+        }
+
+        const vehicle = await Vehicle.findByVehicleNumber(vehicle_number);
+        if (!vehicle) {
+            return res.status(404).json({ error: 'Vehicle not registered' });
+        }
+        if (vehicle.email !== req.user.email) {
+            return res.status(403).json({ error: 'You can only check out your own vehicles' });
+        }
+
+        const session = await ParkingSession.findActiveByVehicleNumber(vehicle_number);
+        if (!session) {
+            return res.status(404).json({ error: 'No active session found for this vehicle' });
+        }
+
+        const entryTime = new Date(session.entry_time);
+        const exitTime = new Date();
+        const durationHours = (exitTime - entryTime) / (1000 * 60 * 60);
+        const hourlyRate = 10;
+        let fee = Math.round(durationHours * hourlyRate);
+        if (fee < 10) fee = 10;
+
+        const result = await ParkingSession.end(session.id, fee, req.user.id);
+        res.json({ message: 'Exit recorded', fee, result });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Entry: Start a session (staff/security/admin)
 router.post('/sessions/entry', authenticateToken, authorizeRole(['admin', 'staff', 'security']), async (req, res) => {
     try {
         const { vehicle_number } = req.body;

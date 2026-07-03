@@ -16,7 +16,8 @@ import { LogOut, User, Settings, Menu, X, Search, Shield, AlertTriangle, Activit
 import vnrLogo from "@/assets/vnr-logo.png";
 
 // Import user type definition
-import { User as UserType } from "@/lib/api";
+import { User as UserType, authApi } from "@/lib/api";
+import { STORAGE_KEYS } from "@/lib/constants";
 
 import { APP_CONFIG } from "@/config";
 
@@ -41,8 +42,8 @@ const Header = () => {
   // Effect to check authentication status on mount and route changes
   useEffect(() => {
     // Retrieve stored user data and token from localStorage
-    const storedUser = localStorage.getItem("user");
-    const token = localStorage.getItem("authToken");
+    const storedUser = localStorage.getItem(STORAGE_KEYS.USER_DATA);
+    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
     if (storedUser && token) {
       setUser(JSON.parse(storedUser)); // Parse and set user data
@@ -55,10 +56,14 @@ const Header = () => {
   const isActive = (path: string) => location.pathname === path;
 
   // Handler for user logout
-  const handleLogout = () => {
-    // Clear authentication data from localStorage
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("user");
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      /* clear local session even if API logout fails */
+    }
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.USER_DATA);
     setUser(null); // Clear user state
     setIsMobileMenuOpen(false); // Close mobile menu
 

@@ -4,7 +4,7 @@ export const API_CONFIG = {
   VERCEL_API_URL: '/api',
   
   // For localhost development
-  LOCAL_API_URL: 'http://localhost:6202/api',
+  LOCAL_API_URL: '/api',
   
   // Detect environment
   isVercel: () => {

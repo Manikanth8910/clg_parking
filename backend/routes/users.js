@@ -56,33 +56,32 @@ router.get('/', (req, res) => {
 });
 
 // PUT /api/users/:id/role - Update user role
-router.put('/:id/role', (req, res) => {
+// SECURITY: must be authenticated and restricted to Super Admin only
+router.put('/:id/role', authenticateToken, authorizeRole('superadmin'), (req, res) => {
     const userId = req.params.id;
     const { role } = req.body;
 
     // Validate role
     const validRoles = ['user', 'admin', 'security', 'superadmin'];
     if (!validRoles.includes(role)) {
-        return res.status(400).json({ error: "Invalid role specified" });
+        return res.status(400).json({ error: 'Invalid role specified' });
     }
-
-    // Prevent changing own role if critical? Or allow it? 
-    // Usually safer to allow, but verify if user exists first.
 
     const sql = `UPDATE users SET role = ? WHERE id = ?`;
 
     db.run(sql, [role, userId], function (err) {
         if (err) {
-            console.error("Error updating user role:", err);
-            return res.status(500).json({ error: "Failed to update role" });
+            console.error('Error updating user role:', err);
+            return res.status(500).json({ error: 'Failed to update role' });
         }
 
         if (this.changes === 0) {
-            return res.status(404).json({ error: "User not found" });
+            return res.status(404).json({ error: 'User not found' });
         }
 
-        res.json({ message: "User role updated successfully", role });
+        res.json({ message: 'User role updated successfully', role });
     });
 });
+
 
 module.exports = router;

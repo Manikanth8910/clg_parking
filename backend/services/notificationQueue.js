@@ -6,13 +6,23 @@ const emailService = require('./emailService');
 const { sendSMS } = require('./smsService');
 
 const MAX_ATTEMPTS = 3;
+const redisEnabled = !redisClient.isMock;
 
-// Create BullMQ queue
-const notificationQueue = new Queue('notifications', {
-  connection: redisClient,
-});
+let notificationQueue = null;
+if (redisEnabled) {
+  notificationQueue = new Queue('notifications', {
+    connection: redisClient,
+  });
+} else {
+  console.warn('[notificationQueue] Redis is disabled. Notification queue is inactive.');
+}
 
 async function enqueue({ ticketId, channel, recipient, payload }) {
+  if (!notificationQueue) {
+    console.warn('[notificationQueue] Skipping enqueue because Redis is unavailable.');
+    return null;
+  }
+
   const job = await notificationQueue.add('send_notification', {
     ticketId,
     channel,
@@ -56,8 +66,12 @@ async function deliverNotification(jobData) {
   }
 }
 
-// Keep the function export for server.js to call, but start a BullMQ Worker inside it
 function startQueueProcessor() {
+  if (!redisEnabled) {
+    console.warn('[notificationQueue] Redis is unavailable; queue processor will not start.');
+    return null;
+  }
+
   const worker = new Worker('notifications', async job => {
     console.log(`[BullMQ Worker] Processing job ${job.id} - ${job.data.channel}`);
     const result = await deliverNotification(job.data);
@@ -66,7 +80,6 @@ function startQueueProcessor() {
       throw new Error(result.error || 'Delivery failed');
     }
     
-    // Update ticket status in DB on success
     if (job.data.ticketId) {
       db.run(`UPDATE violation_logs SET status = 'sent' WHERE ticket_id = ?`, [job.data.ticketId]);
     }
@@ -85,7 +98,6 @@ function startQueueProcessor() {
   return worker;
 }
 
-// Dummy export for processQueue since BullMQ handles polling internally
 async function processQueue() {
   return 0;
 }

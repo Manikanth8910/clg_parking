@@ -115,7 +115,7 @@ const App = () => (
                 <Route
                   path="/security"
                   element={
-                    <PrivateRoute requiredRole="security">
+                    <PrivateRoute requiredRole={['security', 'admin', 'superadmin']}>
                       <SecurityDashboard />
                     </PrivateRoute>
                   }

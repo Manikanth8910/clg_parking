@@ -48,6 +48,12 @@ export const getTokenExpiration = (token: string | null): number | null => {
   return null;
 };
 
+const redirectToLogin = () => {
+  if (!window.location.hash.includes('/login')) {
+    window.location.hash = '#/login';
+  }
+};
+
 // Create axios instance with default configuration
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -82,9 +88,7 @@ api.interceptors.request.use(
         console.warn('Auth token expired');
         localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
         localStorage.removeItem(STORAGE_KEYS.USER_DATA);
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
+        redirectToLogin();
       }
     }
     const csrf = sessionStorage.getItem(CSRF_KEY);
@@ -138,9 +142,7 @@ api.interceptors.response.use(
           userMessage = 'Session expired. Please log in again.';
           localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
           localStorage.removeItem(STORAGE_KEYS.USER_DATA);
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login';
-          }
+          redirectToLogin();
           break;
         case 403:
           userMessage = data?.error || 'Access denied';
@@ -337,6 +339,11 @@ export const vehicleApi = {
       params: { limit, offset }
     });
     return response.data;
+  },
+
+  // Get vehicles for the current authenticated user
+  getMyVehicles: async (): Promise<Vehicle[]> => {
+    return vehicleApi.getAll();
   },
 
   // Get specific vehicle by ID
@@ -562,6 +569,16 @@ export const parkingApi = {
 
   exit: async (vehicle_number: string): Promise<{ message: string, fee: number, result: any }> => {
     const response = await api.post('/parking/sessions/exit', { vehicle_number });
+    return response.data;
+  },
+
+  selfEntry: async (vehicle_number: string): Promise<{ message: string, session: ParkingSession }> => {
+    const response = await api.post('/parking/sessions/self-entry', { vehicle_number });
+    return response.data;
+  },
+
+  selfExit: async (vehicle_number: string): Promise<{ message: string, fee: number, result: any }> => {
+    const response = await api.post('/parking/sessions/self-exit', { vehicle_number });
     return response.data;
   },
 

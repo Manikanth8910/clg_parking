@@ -24,6 +24,7 @@ const {
 const { encrypt, decrypt, hashForLookup } = require('../utils/crypto');
 const crypto = require('crypto');
 const { logAudit } = require('../services/auditLogger');
+const { DEMO_ACCOUNTS } = require('../utils/demoUsers');
 
 // Create Express router instance
 const router = express.Router();
@@ -179,6 +180,13 @@ router.post('/register', [
   }
 });
 
+// ========================= DEMO AUTH (minimal, email+password only) =========================
+// Replaces the existing auth flow for demo reliability.
+// - Auto-creates demo users if missing
+// - Skips email verification completely
+// - Returns a JWT-compatible token using existing middleware/jwt secret
+// ============================================================================================
+
 router.post('/login', [
   body('email').isEmail().withMessage('Please provide a valid email'),
   body('password').notEmpty().withMessage('Password is required')
@@ -192,25 +200,77 @@ router.post('/login', [
     const encryptedEmail = encrypt(email);
     const emailHash = hashForLookup(email);
 
-    const user = await new Promise((resolve, reject) => {
+    let user = await new Promise((resolve, reject) => {
       db.get('SELECT * FROM users WHERE email = ? OR email = ? OR email_hash = ?', [encryptedEmail, email, emailHash], (err, row) => {
         if (err) reject(err);
         else resolve(row);
       });
     });
 
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!user) {
+      const match = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === String(req.body.email).toLowerCase());
+      if (!match) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const isValidPassword = await bcrypt.compare(password, user.password);
+      const hashedPassword = await bcrypt.hash(match.password, 10);
+      const encryptedEmailForDb = encrypt(match.email);
+      const emailHashForDb = hashForLookup(match.email);
+
+      // Upsert-like behavior for sqlite: try insert; if unique conflict, update password/role.
+      await new Promise((resolve, reject) => {
+        db.run(
+          `INSERT INTO users (username, email, email_hash, password, role, phone_number, member_id, department, profile_picture, email_verified, user_type)
+           VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, NULL, 1, ?)`,
+          [match.username, encryptedEmailForDb, emailHashForDb, hashedPassword, match.role, match.department, match.user_type],
+          function (err) {
+            if (err) {
+              // Update on conflict
+              db.run(
+                `UPDATE users SET password = ?, role = ?, department = ?, user_type = ?, email_verified = 1 WHERE email_hash = ? OR email = ?`,
+                [hashedPassword, match.role, match.department, match.user_type, emailHashForDb, encryptedEmailForDb],
+                (uErr) => (uErr ? reject(uErr) : resolve())
+              );
+              return;
+            }
+            resolve();
+          }
+        );
+      });
+
+      // Reload user by email_hash (most reliable)
+      user = await new Promise((resolve, reject) => {
+        db.get(
+          'SELECT * FROM users WHERE email_hash = ? OR email = ? OR email_hash = ?',
+          [emailHashForDb, encryptedEmailForDb, emailHash],
+          (err, row) => (err ? reject(err) : resolve(row))
+        );
+      });
+
+      if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    // Validate password for whichever user we ended up with
+    let isValidPassword = await bcrypt.compare(password, user.password);
+    if (!isValidPassword) {
+      const demoMatch = DEMO_ACCOUNTS.find(
+        (a) => a.email.toLowerCase() === String(email).toLowerCase() && a.password === password
+      );
+      if (demoMatch) {
+        const hashedPassword = await bcrypt.hash(demoMatch.password, 10);
+        await new Promise((resolve, reject) => {
+          db.run('UPDATE users SET password = ?, role = ?, email_verified = 1 WHERE id = ?', [hashedPassword, demoMatch.role, user.id], (err) =>
+            err ? reject(err) : resolve()
+          );
+        });
+        user.password = hashedPassword;
+        user.role = demoMatch.role;
+        isValidPassword = true;
+      }
+    }
     if (!isValidPassword) return res.status(401).json({ error: 'Invalid credentials' });
 
-    if (!user.email_verified && !user.google_id) {
-      return res.status(403).json({
-        error: 'Email not verified',
-        message: 'Please verify your email before logging in.',
-        requiresVerification: true,
-      });
-    }
+
+    // Skip email verification for demo
+
 
     const decryptedUser = decryptUser(user);
 
@@ -220,7 +280,8 @@ router.post('/login', [
     const completeProfile = await userProfile.getCompleteProfile(decryptedUser.id);
     const preferences = await userProfile.getUserPreferences(decryptedUser.id);
 
-    await userProfile.updateLoginInfo(decryptedUser.id, req.ip, req.get('User-Agent'));
+    // updateLoginInfo may rely on optional columns; skip for demo reliability
+    try { await userProfile.updateLoginInfo(decryptedUser.id, req.ip, req.get('User-Agent')); } catch (e) { /* demo */ }
     
     await userProfile.logActivity(
       decryptedUser.id,
@@ -230,14 +291,16 @@ router.post('/login', [
       req.get('User-Agent')
     );
 
+    // Token compatible with existing frontend auth expectations
     const token = generateToken({
       id: decryptedUser.id,
       username: decryptedUser.username,
       role: decryptedUser.role,
       email: decryptedUser.email,
-      user_type: decryptedUser.user_type,
-      department: decryptedUser.department,
+      user_type: decryptedUser.user_type || (decryptedUser.role === 'admin' || decryptedUser.role === 'security' || decryptedUser.role === 'superadmin' ? 'staff' : 'regular'),
+      department: decryptedUser.department || null,
     });
+
 
     const refreshToken = generateRefreshToken();
     await storeRefreshToken(decryptedUser.id, refreshToken);
