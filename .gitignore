@@ -16,3 +16,13 @@ npm-debug.log*
 # CSV Exports
 *.csv
 parking_logs.csv
+
+# Databases & local credential files
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-journal
+CREDENTIALS.txt
+VERIFIED_CREDENTIALS.txt
